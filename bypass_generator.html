@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bypass Wordlist Generator</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --orange: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --pink: #ff7b72;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+  header { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .badge { font-size: 11px; background: #1f6feb33; color: var(--accent); border: 1px solid #1f6feb66; padding: 2px 8px; border-radius: 20px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  input[type=text] { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 14px; outline: none; transition: border 0.15s; }
+  input[type=text]:focus { border-color: var(--accent); }
+  .btn { background: var(--accent); color: #0d1117; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; transition: opacity 0.15s; white-space: nowrap; }
+  .btn:hover { opacity: 0.85; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.15s; }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .stats { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 14px; font-size: 13px; color: var(--muted); }
+  .stat b { color: var(--text); }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; transition: all 0.15s; }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: #1f6feb33; border-color: var(--accent); color: var(--accent); }
+  .export-row { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .section { margin-bottom: 20px; }
+  .section-header { display: flex; align-items: center; gap: 10px; padding: 8px 0; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .cat-badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; font-weight: 500; }
+  .cat-case    { background: #1f6feb22; color: var(--accent); border: 1px solid #1f6feb44; }
+  .cat-homoglyph { background: #bc8cff22; color: var(--purple); border: 1px solid #bc8cff44; }
+  .cat-unicode { background: #3fb95022; color: var(--green); border: 1px solid #3fb95044; }
+  .cat-encoding { background: #d2992222; color: var(--orange); border: 1px solid #d2992244; }
+  .cat-injection { background: #f8514922; color: var(--red); border: 1px solid #f8514944; }
+  .cat-whitespace { background: #ff7b7222; color: var(--pink); border: 1px solid #ff7b7244; }
+  .cat-special { background: #8b949e22; color: var(--muted); border: 1px solid #8b949e44; }
+  .cat-truncation { background: #bc8cff22; color: var(--purple); border: 1px solid #bc8cff44; }
+  .payloads { display: flex; flex-direction: column; gap: 3px; }
+  .payload-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; transition: border-color 0.1s; }
+  .payload-row:hover { border-color: #444c56; }
+  .payload-val { font-family: 'Consolas', monospace; font-size: 13px; color: var(--text); word-break: break-all; }
+  .payload-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.15s; white-space: nowrap; }
+  .copy-btn:hover { background: var(--surface2); color: var(--text); }
+  .copy-btn.ok { color: var(--green); border-color: #3fb95066; }
+  .empty { color: var(--muted); text-align: center; padding: 40px; font-size: 15px; }
+  .search-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .search-row input { max-width: 300px; }
+</style>
+</head>
+<body>
+<header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+  <h1>Bypass Wordlist Generator</h1>
+  <span class="badge">CTF / Bug Bounty</span>
+</header>
+<div class="container">
+  <div class="input-row">
+    <input type="text" id="wordInput" placeholder="Enter word to bypass (e.g. admin)" value="admin" />
+    <button class="btn" onclick="generate()">Generate</button>
+  </div>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Search payloads..." oninput="renderOutput()" />
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="stats" id="stats"></div>
+  <div id="output"><div class="empty">Enter a word and click Generate</div></div>
+  <div class="export-row">
+    <button class="btn-ghost" onclick="exportJSON()">⬇ Export JSON</button>
+    <button class="btn-ghost" onclick="exportTXT()">⬇ Export TXT (wordlist)</button>
+    <button class="btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn-ghost" onclick="copyAll()">⧉ Copy all values</button>
+  </div>
+</div>
+
+<script>
+const CYRILLIC = {'a':'а','e':'е','o':'о','p':'р','c':'с','x':'х','i':'і','y':'у','A':'А','E':'Е','O':'О','P':'Р','C':'С','X':'Х','B':'В','H':'Н','K':'К','M':'М','T':'Т','Y':'У'};
+const GREEK = {'a':'α','e':'ε','o':'ο','i':'ι','n':'η','v':'ν','A':'Α','E':'Ε','O':'Ο','I':'Ι','N':'Ν','V':'Ν'};
+const FULLWIDTH = {};
+'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').forEach(c => {
+  const b = c.charCodeAt(0);
+  if (b>=65&&b<=90) FULLWIDTH[c]=String.fromCharCode(0xFF21+(b-65));
+  else if (b>=97&&b<=122) FULLWIDTH[c]=String.fromCharCode(0xFF41+(b-97));
+  else if (b>=48&&b<=57) FULLWIDTH[c]=String.fromCharCode(0xFF10+(b-48));
+});
+const SUP = {'a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'ᶻ'};
+
+let allPayloads = [];
+let activeFilter = 'all';
+
+function replaceAll(word, map) {
+  let r = word;
+  for (const [k,v] of Object.entries(map)) r = r.split(k).join(v);
+  return r;
+}
+function replaceAt(word, idx, map) {
+  const chars = word.split('');
+  if (map[chars[idx]]) chars[idx] = map[chars[idx]];
+  return chars.join('');
+}
+
+function generate() {
+  const word = document.getElementById('wordInput').value.trim();
+  if (!word) return;
+  const w = word;
+  const payloads = [];
+  const add = (label, category, values) => {
+    (Array.isArray(values) ? values : [values]).forEach(v => {
+      if (v !== w) payloads.push({ label, category, value: v });
+    });
+  };
+
+  // === CASE ===
+  add('UPPERCASE', 'case', w.toUpperCase());
+  add('lowercase', 'case', w.toLowerCase());
+  add('Title case', 'case', w[0].toUpperCase()+w.slice(1).toLowerCase());
+  add('Alternating (upper first)', 'case', w.split('').map((c,i)=>i%2===0?c.toUpperCase():c.toLowerCase()).join(''));
+  add('Alternating (lower first)', 'case', w.split('').map((c,i)=>i%2===0?c.toLowerCase():c.toUpperCase()).join(''));
+  if (w.length <= 10) {
+    const letters = w.toLowerCase().split('');
+    const seen = new Set();
+    for (let i=1; i<(1<<w.length)-1; i++) {
+      let s = '';
+      for (let j=0; j<w.length; j++) s += ((i>>j)&1) ? letters[j].toUpperCase() : letters[j];
+      if (!seen.has(s)) { seen.add(s); add('mixed case combo', 'case', s); }
+    }
+  }
+
+  // === INJECTION ===
+  const nullPositions = [w+'\u0000', '\u0000'+w, w.slice(0,1)+'\u0000'+w.slice(1)];
+  add('null byte (\\u0000) suffix', 'injection', nullPositions[0]);
+  add('null byte (\\u0000) prefix', 'injection', nullPositions[1]);
+  add('null byte (\\u0000) after char 1', 'injection', nullPositions[2]);
+  add('null byte %00 suffix', 'injection', w+'%00');
+  add('null byte %00 prefix', 'injection', '%00'+w);
+  add('null byte %00 after char 1', 'injection', w.slice(0,1)+'%00'+w.slice(1));
+  add('null byte \\0 suffix', 'injection', w+'\\0');
+  add('CRLF suffix', 'injection', w+'\r\n');
+  add('newline suffix', 'injection', w+'\n');
+
+  // === UNICODE INVISIBLE ===
+  const invisibles = [
+    ['\u200b','ZWSP (U+200B)'],
+    ['\u200c','ZWNJ (U+200C)'],
+    ['\u200d','ZWJ (U+200D)'],
+    ['\u200e','LRM (U+200E)'],
+    ['\u200f','RLM (U+200F)'],
+    ['\ufeff','BOM (U+FEFF)'],
+    ['\u00ad','SHY (U+00AD)'],
+    ['\u2060','WJ (U+2060)'],
+    ['\u180e','MVS (U+180E)'],
+    ['\u034f','CGJ (U+034F)'],
+    ['\u202a','LRE (U+202A)'],
+    ['\u202b','RLE (U+202B)'],
+    ['\u202c','PDF (U+202C)'],
+    ['\u202f','NNBSP (U+202F)'],
+    ['\u2061','FA (U+2061)'],
+    ['\u2062','IT (U+2062)'],
+    ['\u2063','IS (U+2063)'],
+    ['\u2064','IAF (U+2064)'],
+  ];
+  invisibles.forEach(([ch, name]) => {
+    add(`${name} suffix`, 'unicode', w+ch);
+    add(`${name} prefix`, 'unicode', ch+w);
+    add(`${name} after char 1`, 'unicode', w.slice(0,1)+ch+w.slice(1));
+  });
+  add('RLO (U+202E) prefix', 'unicode', '\u202e'+w);
+  add('LRO (U+202D) prefix', 'unicode', '\u202d'+w);
+  add('RLO reversed word', 'unicode', '\u202e'+w.split('').reverse().join(''));
+  add('Fullwidth chars', 'unicode', replaceAll(w, FULLWIDTH));
+  add('Superscript chars', 'unicode', replaceAll(w.toLowerCase(), SUP));
+  const combining = ['\u0301','\u0302','\u0303','\u0308','\u0307','\u0300','\u0306','\u030a'];
+  combining.forEach(ch => add('combining diacritic interleaved', 'unicode', w.split('').join(ch)));
+
+  // === HOMOGLYPH ===
+  const cyrFull = replaceAll(w, CYRILLIC);
+  if (cyrFull !== w) add('Cyrillic full substitution', 'homoglyph', cyrFull);
+  const cyrUp = replaceAll(w.toUpperCase(), CYRILLIC);
+  if (cyrUp !== w.toUpperCase()) add('Cyrillic uppercase', 'homoglyph', cyrUp);
+  w.split('').forEach((c,i) => {
+    if (CYRILLIC[c]) add(`Cyrillic replace pos ${i} (${c})`, 'homoglyph', replaceAt(w, i, CYRILLIC));
+  });
+  const grkFull = replaceAll(w, GREEK);
+  if (grkFull !== w) add('Greek full substitution', 'homoglyph', grkFull);
+  w.split('').forEach((c,i) => {
+    if (GREEK[c]) add(`Greek replace pos ${i} (${c})`, 'homoglyph', replaceAt(w, i, GREEK));
+  });
+  // Extra common homoglyphs
+  const EXTRA = {'a':'@','o':'0','i':'1','l':'1','e':'3','s':'5','t':'7','b':'6'};
+  w.split('').forEach((c,i) => {
+    if (EXTRA[c.toLowerCase()]) add(`Leet pos ${i} (${c})`, 'homoglyph', replaceAt(w.toLowerCase(), i, EXTRA));
+  });
+  add('Full leet speak', 'homoglyph', replaceAll(w.toLowerCase(), EXTRA));
+
+  // === ENCODING ===
+  add('URL encoded', 'encoding', encodeURIComponent(w));
+  add('Double URL encoded', 'encoding', encodeURIComponent(encodeURIComponent(w)));
+  add('URL encode first char only', 'encoding', '%'+w.charCodeAt(0).toString(16)+w.slice(1));
+  let htmlDec = '';
+  for (const c of w) htmlDec += `&#${c.charCodeAt(0)};`;
+  add('HTML decimal entities', 'encoding', htmlDec);
+  let htmlHex = '';
+  for (const c of w) htmlHex += `&#x${c.charCodeAt(0).toString(16)};`;
+  add('HTML hex entities', 'encoding', htmlHex);
+  let uniEsc = '';
+  for (const c of w) uniEsc += `\\u${c.charCodeAt(0).toString(16).padStart(4,'0')}`;
+  add('Unicode escape \\uXXXX', 'encoding', uniEsc);
+  let uniEscU = '';
+  for (const c of w) uniEscU += `\\U${c.charCodeAt(0).toString(16).padStart(8,'0')}`;
+  add('Unicode escape \\UXXXXXXXX', 'encoding', uniEscU);
+  add('Base64', 'encoding', btoa(w));
+  add('Hex string', 'encoding', Array.from(w).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
+  add('Hex with 0x prefix', 'encoding', '0x'+Array.from(w).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
+
+  // === WHITESPACE ===
+  const ws = [[' ','space'],['\t','tab'],['\n','newline'],['\r','CR'],['\r\n','CRLF'],['\u00a0','NBSP'],['\u2000','EN QUAD'],['\u2003','EM SPACE']];
+  ws.forEach(([ch, name]) => {
+    add(`${name} suffix`, 'whitespace', w+ch);
+    add(`${name} prefix`, 'whitespace', ch+w);
+    add(`${name} mid (after char 1)`, 'whitespace', w.slice(0,1)+ch+w.slice(1));
+  });
+
+  // === SPECIAL CHARS ===
+  const specials = ['_','-','.','!','@','#','$','%','^','&','*','~','`',"'",'/','+','=','|','\\',':',';',',','?','[',']','{','}','<','>'];
+  specials.forEach(ch => {
+    add(`suffix '${ch}'`, 'special', w+ch);
+    add(`prefix '${ch}'`, 'special', ch+w);
+  });
+  add('dotslash prefix', 'special', './'+w);
+  add('double slash prefix', 'special', '//'+w);
+  add('backslash prefix', 'special', '\\'+w);
+
+  // === TRUNCATION ===
+  add('Long padding (200 A)', 'truncation', w+'A'.repeat(200));
+  add('Long padding (500 space)', 'truncation', w+' '.repeat(500));
+  add('Repeated x2', 'truncation', w+w);
+  add('Repeated x3', 'truncation', w+w+w);
+  add('Null-terminated long', 'truncation', w+'\u0000'+'A'.repeat(100));
+
+  allPayloads = payloads;
+  activeFilter = 'all';
+  renderFilters();
+  renderOutput();
+}
+
+function renderFilters() {
+  const cats = ['all', ...new Set(allPayloads.map(p=>p.category))];
+  const el = document.getElementById('filters');
+  el.innerHTML = '';
+  cats.forEach(cat => {
+    const count = cat==='all' ? allPayloads.length : allPayloads.filter(p=>p.category===cat).length;
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (activeFilter===cat?' active':'');
+    btn.textContent = `${cat} (${count})`;
+    btn.onclick = () => { activeFilter=cat; renderFilters(); renderOutput(); };
+    el.appendChild(btn);
+  });
+}
+
+function renderOutput() {
+  const search = (document.getElementById('searchInput').value||'').toLowerCase();
+  let filtered = activeFilter==='all' ? allPayloads : allPayloads.filter(p=>p.category===activeFilter);
+  if (search) filtered = filtered.filter(p=>p.value.toLowerCase().includes(search)||p.label.toLowerCase().includes(search));
+
+  const stats = document.getElementById('stats');
+  stats.innerHTML = `<div class="stat">Total: <b>${allPayloads.length}</b></div><div class="stat">Filtered: <b>${filtered.length}</b></div><div class="stat">Categories: <b>${new Set(allPayloads.map(p=>p.category)).size}</b></div>`;
+
+  const out = document.getElementById('output');
+  out.innerHTML = '';
+  if (!filtered.length) { out.innerHTML='<div class="empty">No results</div>'; return; }
+
+  const cats = [...new Set(filtered.map(p=>p.category))];
+  cats.forEach(cat => {
+    const items = filtered.filter(p=>p.category===cat);
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    sec.innerHTML = `<div class="section-header"><span class="section-title">${cat}</span><span class="cat-badge cat-${cat}">${items.length}</span></div><div class="payloads"></div>`;
+    const pd = sec.querySelector('.payloads');
+    items.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'payload-row';
+      row.innerHTML = `<span class="payload-val">${esc(p.value)}</span><span class="payload-label">${esc(p.label)}</span><button class="copy-btn" data-val="${escAttr(p.value)}">copy</button>`;
+      pd.appendChild(row);
+    });
+    out.appendChild(sec);
+  });
+
+  out.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.onclick = () => {
+      navigator.clipboard.writeText(btn.dataset.val).then(() => {
+        btn.textContent='copied'; btn.classList.add('ok');
+        setTimeout(()=>{ btn.textContent='copy'; btn.classList.remove('ok'); }, 1200);
+      });
+    };
+  });
+}
+
+function exportJSON() {
+  dl('bypasses.json', JSON.stringify(allPayloads, null, 2), 'application/json');
+}
+function exportTXT() {
+  dl('bypasses.txt', allPayloads.map(p=>p.value).join('\n'), 'text/plain');
+}
+function exportCSV() {
+  const rows = [['value','label','category'], ...allPayloads.map(p=>[`"${p.value.replace(/"/g,'""')}"`, `"${p.label}"`, p.category])];
+  dl('bypasses.csv', rows.map(r=>r.join(',')).join('\n'), 'text/csv');
+}
+function copyAll() {
+  navigator.clipboard.writeText(allPayloads.map(p=>p.value).join('\n'));
+}
+function dl(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; a.click();
+}
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return s.replace(/"/g,'&quot;');
+}
+
+generate();
+</script>
+</body>
+</html>
